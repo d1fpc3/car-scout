@@ -43,8 +43,16 @@ jobs:
           path: data
           key: market-never-${{ github.run_id }}
           restore-keys: state-
+      # The input goes through an env var, never pasted into the script: a value like "x; curl ..." stays plain text.
+      # Each word must be a make key (letters, digits, dash), or the run stops.
       - name: Update market
-        run: node market.mjs ${{ inputs.makes }}
+        env:
+          MAKES: ${{ inputs.makes }}
+        run: |
+          for m in $MAKES; do
+            case "$m" in *[!a-z0-9-]*) echo "bad make key: $m"; exit 1;; esac
+          done
+          node market.mjs $MAKES
       - name: Publish to market-data
         run: |
           D=$(mktemp -d)
