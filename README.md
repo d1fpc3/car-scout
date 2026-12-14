@@ -49,8 +49,9 @@ Each run encrypts the deals (AES-GCM) with the `BOARD_PASSPHRASE` secret and for
 just the ciphertext as one commit to the `board-data` branch. The page (in d1fpc3-site) fetches
 it and decrypts it in the browser. Nothing readable is ever public. You type the passphrase
 once per device (the browser keeps a derived key, not the passphrase). The **All deals** button
-on each alert carries it in the link's `#k=` fragment, so from the phone it opens straight in.
-That makes the ntfy topic name the real secret, so keep it private. To lock out every device,
+on each alert carries the derived board key (never the passphrase) in the link's `#d=` fragment, so from the phone it opens
+straight in once the page reads it (an older page just asks for the passphrase). The alert travels through ntfy.sh, so the ntfy
+topic name stays secret: anyone who learns it can open the board. Changing the passphrase changes the key. To lock out every device,
 change the passphrase.
 
 One-time setup: add the `BOARD_PASSPHRASE` repo secret (a long random string). Without it,
