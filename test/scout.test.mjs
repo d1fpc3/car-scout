@@ -65,5 +65,12 @@ test('board payload is ciphertext only and opens with the passphrase', async () 
   assert.deepEqual(Object.keys(box), ['v', 'kdf', 'hkdf', 'iv', 'ct']);
   assert.deepEqual(await unseal(box, 'test pass'), data);
   await assert.rejects(unseal(box, 'wrong pass'));
+  // the phone-alert link carries the derived key, not the passphrase, and the key opens the board
+  const { deviceKeyFragment } = await import('../lib/board.mjs');
+  const frag = await deviceKeyFragment('test pass', 1000);
+  assert.match(frag, /^[A-Za-z0-9_-]{43}$/);
+  assert.ok(!frag.includes('test'), 'no passphrase in the link');
+  assert.deepEqual(await unseal(box, undefined, frag), data);
+  await assert.rejects(unseal(box, undefined, await deviceKeyFragment('wrong pass', 1000)));
   assert.notEqual((await seal(data, 'test pass', 1000)).hkdf.salt, box.hkdf.salt, 'fresh salt every build');
 });

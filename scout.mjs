@@ -13,7 +13,7 @@ import { search, searchAll, details } from './lib/craigslist.mjs';
 import { parseTitle, hardFlag, softFlags } from './lib/parse.mjs';
 import { buildModels, valueOf } from './lib/value.mjs';
 import { notify } from './lib/notify.mjs';
-import { boardData, seal, money, cap } from './lib/board.mjs';
+import { boardData, seal, money, cap, deviceKeyFragment } from './lib/board.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const STATE = path.join(ROOT, 'data', 'state.json');
@@ -135,10 +135,12 @@ async function main() {
   // Alert new deals, and old ones again only after a real price drop.
   // The same car crossposted in two towns counts once (same year/model/odometer).
   let sent = 0;
-  // "All deals" button on each alert. The passphrase rides in the #fragment, which browsers never send to a server.
+  // "All deals" button on each alert. The alert goes through ntfy.sh, so the link carries the derived board key (#d=), never the
+  // passphrase; the fragment is not sent to any server by the browser. d1fpc3.com/cars/deals/ reads #d= (older pages still open
+  // the board and ask for the passphrase).
   const pass = process.env.BOARD_PASSPHRASE;
   const boardUrl = process.env.BOARD_URL || 'https://d1fpc3.com/cars/deals/';
-  const boardLink = pass ? `${boardUrl}#k=${encodeURIComponent(pass)}` : null;
+  const boardLink = pass ? `${boardUrl}#d=${await deviceKeyFragment(pass)}` : null;
   const carKey = (d) => `${d.year}|${d.make}|${d.model}|${d.miles ? Math.round(d.miles / 1000) : d.id}`;
   const alertedCars = new Set(Object.values(state.alerted).map((a) => a.car).filter(Boolean));
   for (const d of deals) {
